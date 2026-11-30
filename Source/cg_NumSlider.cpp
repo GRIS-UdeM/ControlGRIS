@@ -168,6 +168,16 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
         return;
 
     const auto isShiftDown{ event.mods.isShiftDown() };
+
+    if (!isShiftDown && mIsFineDragging) {
+        // Shift was released: keep the value where fine dragging left it and resync the drag reference.
+        stopFineClickDragging(event);
+        return;
+    }
+    if (isShiftDown && !mIsFineDragging) {
+        startFineClickDragging(event);
+    }
+
     const auto mouseDragCurrentPos{ event.getPosition() };
     const auto mouseDiffFromStartY{ mMouseDragStartPos.getY() - mouseDragCurrentPos.getY() };
     const auto mouseDiffDragY{ mouseDiffFromStartY - mMouseDiffFromStartY };
@@ -175,12 +185,6 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
     const auto smallestSliderVal{ std::pow(10, -1 * (getNumDecimalPlacesToDisplay())) };
     const auto increment{ isShiftDown ? smallestSliderVal * 0.1f * std::abs(mouseDiffDragY)
                                       : range.getLength() / 100 * std::abs(mouseDiffDragY) };
-
-    if (!isShiftDown && mIsFineDragging) {
-        stopFineClickDragging(event);
-    } else if (isShiftDown && !mIsFineDragging) {
-        startFineClickDragging(event);
-    }
 
     if (mouseDiffDragY > 0) {
         if (increment < smallestSliderVal && mIncrementBuffer < smallestSliderVal) {
@@ -218,7 +222,7 @@ void NumSlider::mouseUp(const juce::MouseEvent & event)
         setValue(mDefaultReturnValue);
     }
 
-    if (event.mods.isShiftDown() && mIsFineDragging) {
+    if (mIsFineDragging) {
         stopFineClickDragging(event);
     }
 }
@@ -353,6 +357,12 @@ void NumSlider::stopFineClickDragging(const juce::MouseEvent & event)
     inputSource.setScreenPosition(mMouseScreenPos);
     setMouseCursor(juce::MouseCursor::NormalCursor);
     mIsFineDragging = false;
+
+    // Measure subsequent drags from the restored cursor position, not from the
+    // virtual position accumulated during unbounded (fine) dragging.
+    mMouseDragStartPos = getLocalPoint(nullptr, mMouseScreenPos).roundToInt();
+    mMouseDiffFromStartY = 0;
+    mIncrementBuffer = 0.0;
 }
 
 } // namespace gris
