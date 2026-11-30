@@ -150,6 +150,26 @@ void GrisLookAndFeel::positionComboBoxText(juce::ComboBox & box, juce::Label & l
 }
 
 //==============================================================================
+void GrisLookAndFeel::drawComboBoxTextWhenNothingSelected(juce::Graphics & g,
+                                                          juce::ComboBox & box,
+                                                          juce::Label & label)
+{
+    // Same as JUCE's default, but without halving the alpha, so the placeholder text doesn't look disabled.
+    g.setColour(this->mDarkColor.withMultipliedAlpha(box.isEnabled() ? 1.0f : 0.3f));
+
+    auto const font{ label.getLookAndFeel().getLabelFont(label) };
+    g.setFont(font);
+
+    auto const textArea{ getLabelBorderSize(label).subtractedFrom(label.getLocalBounds()) };
+
+    g.drawFittedText(box.getTextWhenNothingSelected(),
+                     textArea,
+                     label.getJustificationType(),
+                     juce::jmax(1, static_cast<int>(static_cast<float>(textArea.getHeight()) / font.getHeight())),
+                     label.getMinimumHorizontalScale());
+}
+
+//==============================================================================
 void GrisLookAndFeel::drawRoundThumb(juce::Graphics & g,
                                      float const x,
                                      float const y,

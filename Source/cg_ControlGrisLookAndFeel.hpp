@@ -104,6 +104,8 @@ public:
 
     void positionComboBoxText(juce::ComboBox & box, juce::Label & label) override;
 
+    void drawComboBoxTextWhenNothingSelected(juce::Graphics & g, juce::ComboBox & box, juce::Label & label) override;
+
     void drawRoundThumb(juce::Graphics & g,
                         float x,
                         float y,
