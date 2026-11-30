@@ -303,12 +303,12 @@
                        headerPath="../../Source/libs/include&#10;../../Source/libs/include/flucoma&#10;../../Source/libs/include/Eigen&#10;../../Source/libs/include/hisstools&#10;../../Source/libs/include/Spectra&#10;../../Source/libs/include/tl&#10;../../Source/libs/include/nlohmann&#10;../../Source/libs/include/fmt&#10;../../Source/libs/include/foonathan&#10;../../Source/libs/include/foonathan/memory"
                        libraryPath="../../Source/libs/lib/flucoma/macos/Debug" usePrecompiledHeaderFile="1"
                        precompiledHeaderFile="Source/PCH.h" aaxBinaryLocation="$(HOME)/Library/Audio/Plug-Ins/AAX"
-                       macOSDeploymentTarget="11.5" osxCompatibility="11.5 SDK"/>
+                       macOSDeploymentTarget="12" osxCompatibility="12 SDK"/>
         <CONFIGURATION isDebug="0" name="Release" targetName="ControlGRIS2" recommendedWarnings="LLVM"
                        enablePluginBinaryCopyStep="1" headerPath="../../Source/libs/include&#10;../../Source/libs/include/flucoma&#10;../../Source/libs/include/Eigen&#10;../../Source/libs/include/hisstools&#10;../../Source/libs/include/Spectra&#10;../../Source/libs/include/tl&#10;../../Source/libs/include/nlohmann&#10;../../Source/libs/include/fmt&#10;../../Source/libs/include/foonathan&#10;../../Source/libs/include/foonathan/memory"
                        libraryPath="../../Source/libs/lib/flucoma/macos/Release" usePrecompiledHeaderFile="1"
                        precompiledHeaderFile="Source/PCH.h" aaxBinaryLocation="$(HOME)/Library/Audio/Plug-Ins/AAX"
-                       macOSDeploymentTarget="11.5" osxCompatibility="11.5 SDK"/>
+                       macOSDeploymentTarget="12" osxCompatibility="12 SDK"/>
       </CONFIGURATIONS>
       <MODULEPATHS>
         <MODULEPATH id="juce_core" path="submodules/StructGRIS/submodules/JUCE/modules"/>
