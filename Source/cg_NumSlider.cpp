@@ -159,6 +159,7 @@ void NumSlider::mouseDown(const juce::MouseEvent & event)
 
     mMouseDragStartPos = event.getMouseDownPosition();
     mMouseDiffFromStartY = 0;
+    mIncrementBuffer = 0.0;
 }
 
 //==============================================================================
@@ -186,30 +187,21 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
     const auto increment{ isShiftDown ? smallestSliderVal * 0.1f * std::abs(mouseDiffDragY)
                                       : range.getLength() / 100 * std::abs(mouseDiffDragY) };
 
-    if (mouseDiffDragY > 0) {
-        if (increment < smallestSliderVal && mIncrementBuffer < smallestSliderVal) {
-            mIncrementBuffer += increment;
-            if (mIncrementBuffer >= smallestSliderVal) {
-                double newValue = getValue() + mIncrementBuffer;
-                setValue(limitValue(newValue), juce::sendNotificationSync);
-                mIncrementBuffer = 0.0f;
+    if (mouseDiffDragY != 0) {
+        const auto signedIncrement{ mouseDiffDragY > 0 ? increment : -increment };
+        if (increment < smallestSliderVal) {
+            // Reversing direction discards the pending partial step.
+            if (mIncrementBuffer != 0.0 && (mIncrementBuffer > 0.0) != (signedIncrement > 0.0))
+                mIncrementBuffer = 0.0;
+            mIncrementBuffer += signedIncrement;
+            // Small epsilon so that e.g. 10 x 0.1 is not rejected for being just below 1.
+            if (std::abs(mIncrementBuffer) >= smallestSliderVal - 1e-9) {
+                const auto steps{ std::trunc(mIncrementBuffer / smallestSliderVal + (mIncrementBuffer > 0.0 ? 1e-9 : -1e-9)) };
+                setValue(limitValue(getValue() + steps * smallestSliderVal), juce::sendNotificationSync);
+                mIncrementBuffer -= steps * smallestSliderVal;
             }
         } else {
-            double newValue = getValue() + increment;
-            setValue(limitValue(newValue), juce::sendNotificationSync);
-        }
-        mMouseDiffFromStartY = mouseDiffFromStartY;
-    } else if (mouseDiffDragY < 0) {
-        if (increment < smallestSliderVal && mIncrementBuffer < smallestSliderVal) {
-            mIncrementBuffer += increment;
-            if (mIncrementBuffer >= smallestSliderVal) {
-                double newValue = getValue() - mIncrementBuffer;
-                setValue(limitValue(newValue), juce::sendNotificationSync);
-                mIncrementBuffer = 0.0f;
-            }
-        } else {
-            double newValue = getValue() - increment;
-            setValue(limitValue(newValue), juce::sendNotificationSync);
+            setValue(limitValue(getValue() + signedIncrement), juce::sendNotificationSync);
         }
         mMouseDiffFromStartY = mouseDiffFromStartY;
     }

@@ -65,9 +65,9 @@ SectionSoundReactiveTrajectories::SectionSoundReactiveTrajectories(GrisLookAndFe
     , mDescriptorMaxTimeSlider(grisLookAndFeel)
 {
     auto const initRangeSlider = [&](NumSlider & slider) {
-        slider.setNormalisableRange(juce::NormalisableRange<double>{ -10000.0, 10000.0, 0.1 });
+        slider.setNormalisableRange(juce::NormalisableRange<double>{ -10000.0, 10000.0, 1.0 });
         // slider.setValue(100.0, juce::dontSendNotification);
-        slider.setNumDecimalPlacesToDisplay(1);
+        slider.setDefaultNumDecimalPlacesToDisplay(0);
         addAndMakeVisible(slider);
     };
 
