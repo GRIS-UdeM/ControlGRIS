@@ -57,6 +57,7 @@ DomeControls::DomeControls(SectionSourcePosition & sourceBoxComponent, GrisLookA
     mAzimuthSlider.setNormalisableRange(juce::NormalisableRange<double>(0.0f, 360.0f, 0.1f));
     mAzimuthSlider.setValue(0.0, juce::NotificationType::dontSendNotification);
     mAzimuthSlider.setNumDecimalPlacesToDisplay(1);
+    mAzimuthSlider.setWrapAround(true);
     addAndMakeVisible(&mAzimuthSlider);
     mAzimuthSlider.onValueChange = [this] {
         mCurrentAzimuth = Degrees{ static_cast<float>(mAzimuthSlider.getValue()) };

@@ -47,6 +47,7 @@ public:
 
     void setDefaultNumDecimalPlacesToDisplay(int numDec);
     void setDefaultReturnValue(double value);
+    void setWrapAround(bool shouldWrap) { mWrapAround = shouldWrap; }
 
 private:
     //==============================================================================
@@ -55,6 +56,7 @@ private:
 
     //==============================================================================
     void setTextFromPopupTextEditor(juce::String newText);
+    [[nodiscard]] double limitValue(double value) const;
 
     void startFineClickDragging(const juce::MouseEvent & event);
     void stopFineClickDragging(const juce::MouseEvent & event);
@@ -73,6 +75,7 @@ private:
     bool mIsFineDragging{};
     int mMouseDiffFromStartY{};
     double mIncrementBuffer{};
+    bool mWrapAround{};
 
     //==============================================================================
     JUCE_LEAK_DETECTOR(NumSlider)

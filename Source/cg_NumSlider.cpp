@@ -187,12 +187,12 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
             mIncrementBuffer += increment;
             if (mIncrementBuffer >= smallestSliderVal) {
                 double newValue = getValue() + mIncrementBuffer;
-                setValue(juce::jlimit(getMinimum(), getMaximum(), newValue), juce::sendNotificationSync);
+                setValue(limitValue(newValue), juce::sendNotificationSync);
                 mIncrementBuffer = 0.0f;
             }
         } else {
             double newValue = getValue() + increment;
-            setValue(juce::jlimit(getMinimum(), getMaximum(), newValue), juce::sendNotificationSync);
+            setValue(limitValue(newValue), juce::sendNotificationSync);
         }
         mMouseDiffFromStartY = mouseDiffFromStartY;
     } else if (mouseDiffDragY < 0) {
@@ -200,12 +200,12 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
             mIncrementBuffer += increment;
             if (mIncrementBuffer >= smallestSliderVal) {
                 double newValue = getValue() - mIncrementBuffer;
-                setValue(juce::jlimit(getMinimum(), getMaximum(), newValue), juce::sendNotificationSync);
+                setValue(limitValue(newValue), juce::sendNotificationSync);
                 mIncrementBuffer = 0.0f;
             }
         } else {
             double newValue = getValue() - increment;
-            setValue(juce::jlimit(getMinimum(), getMaximum(), newValue), juce::sendNotificationSync);
+            setValue(limitValue(newValue), juce::sendNotificationSync);
         }
         mMouseDiffFromStartY = mouseDiffFromStartY;
     }
@@ -319,6 +319,21 @@ void NumSlider::setTextFromPopupTextEditor(juce::String newText)
         setValue(val, juce::sendNotification);
     }
     juce::PopupMenu::dismissAllActiveMenus();
+}
+
+//==============================================================================
+double NumSlider::limitValue(double const value) const
+{
+    if (!mWrapAround)
+        return juce::jlimit(getMinimum(), getMaximum(), value);
+
+    // Wrap around the range: above max continues from min, below min continues from max.
+    auto const min{ getMinimum() };
+    auto const length{ getMaximum() - min };
+    auto wrapped{ std::fmod(value - min, length) };
+    if (wrapped < 0.0)
+        wrapped += length;
+    return min + wrapped;
 }
 
 //==============================================================================
