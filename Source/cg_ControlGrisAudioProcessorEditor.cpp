@@ -232,7 +232,8 @@ void ControlGrisAudioProcessorEditor::reloadUiState()
     oscFormatChangedCallback(mProcessor.getSpatMode());
     oscPortChangedCallback(mProcessor.getOscPortNumber());
     oscAddressChangedCallback(mProcessor.getOscAddress());
-    oscStateChangedCallback(mProcessor.isOscActive());
+    // Only reflect the parameter value: re-setting it here would write host automation when the UI opens.
+    updateOscActiveButton(mProcessor.isOscActive());
     firstSourceIdChangedCallback(mProcessor.getFirstSourceId());
     numberOfSourcesChangedCallback(mProcessor.getSources().size());
 
@@ -378,6 +379,12 @@ void ControlGrisAudioProcessorEditor::updatePositionSpeedSliderVal(float value)
 void ControlGrisAudioProcessorEditor::updateElevationSpeedSliderVal(float value)
 {
     mSectionAbstractTrajectories.updateElevationSpeedSliderVal(value);
+}
+
+//==============================================================================
+void ControlGrisAudioProcessorEditor::updateOscActiveButton(bool const isActive)
+{
+    mSectionGeneralSettings.setActivateButtonState(isActive);
 }
 
 //==============================================================================

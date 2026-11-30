@@ -156,6 +156,8 @@ juce::String extern const POSITION_PRESET;
 juce::String extern const ELEVATION_MODE;
 juce::String extern const POSITION_SPEED_SLIDER;
 juce::String extern const ELEVATION_SPEED_SLIDER;
+juce::String extern const OSC_ACTIVE;
+juce::String extern const BYPASS;
 } // namespace Ids
 
 enum class Enum {
@@ -169,7 +171,9 @@ enum class Enum {
     positionPreset,
     elevationMode,
     positionSpeedSlider,
-    elevationSpeedSlider
+    elevationSpeedSlider,
+    oscActive,
+    bypass
 };
 
 Enum idToEnum(juce::String const & name);

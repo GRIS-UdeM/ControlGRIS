@@ -230,6 +230,7 @@ public:
     void updateElevationMode(ElevationMode mode);
     void updatePositionSpeedSliderVal(float value);
     void updateElevationSpeedSliderVal(float value);
+    void updateOscActiveButton(bool isActive);
 
     void updateAllSourcesColour();
 

@@ -65,7 +65,12 @@ class ControlGrisAudioProcessor final
 {
     //==============================================================================
     SpatMode mSpatMode{ SpatMode::dome };
-    bool mOscActivated{ true };
+    std::atomic<bool> mOscActivated{ true }; // Mirrors the automatable Automation::Ids::OSC_ACTIVE parameter.
+    std::atomic<bool> mHostBypassed{ false }; // Set when the host calls processBlockBypassed().
+    // processBlock heartbeat: for hosts like Reaper that bypass a plugin by simply not calling processBlock anymore.
+    std::atomic<juce::uint32> mLastProcessBlockMs{ 0 }; // Time::getMillisecondCounter() at last processBlock, 0 = never.
+    std::atomic<juce::uint32> mProcessTimeoutMs{ 250 }; // No processBlock for this long = considered bypassed.
+    juce::AudioParameterBool * mBypassParam{}; // Automation::Ids::BYPASS, exposed to the host as the bypass parameter.
     bool mOscConnected{ false };
     bool mOscInputConnected{ false };
     bool mOscOutputConnected{ false };
@@ -250,6 +255,10 @@ public:
 #endif
 
     void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+    void processBlockBypassed(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+
+    juce::AudioProcessorParameter * getBypassParameter() const override { return mBypassParam; }
+    [[nodiscard]] bool isBypassed() const;
 
     //==============================================================================
     juce::AudioProcessorEditor * createEditor() override;
@@ -308,8 +317,9 @@ public:
     [[nodiscard]] bool createOscConnection(juce::String const &, int oscPort);
     [[nodiscard]] bool disconnectOsc();
     [[nodiscard]] bool isOscConnected() const { return mOscConnected; }
-    [[nodiscard]] bool isOscActive() const { return mOscActivated; }
-    void setOscActive(bool state);
+    [[nodiscard]] bool isOscActive() const { return mOscActivated.load(); }
+    void setOscActive(bool state); // User/UI entry point: sets the automatable parameter (notifies the host).
+    void applyOscActiveState();    // Message thread only: connects/disconnects according to mOscActivated.
     void sendOscMessage();
 
     [[nodiscard]] bool createOscInputConnection(int oscPort);

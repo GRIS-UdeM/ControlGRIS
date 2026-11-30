@@ -92,7 +92,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
                                     juce::String("Elevation Speed Slider"),
                                     juce::NormalisableRange(0.0f, 1.0f, 0.01f),
                                     0.5f,
-                                    Attributes()));
+                                    Attributes()),
+        std::make_unique<juce::AudioParameterBool>(juce::ParameterID{ Automation::Ids::OSC_ACTIVE, 2 },
+                                                   juce::String("OSC Active"),
+                                                   true),
+        std::make_unique<juce::AudioParameterBool>(juce::ParameterID{ Automation::Ids::BYPASS, 2 },
+                                                   juce::String("Bypass"),
+                                                   false));
 
     return layout;
 }
@@ -178,7 +184,6 @@ ControlGrisAudioProcessor::ControlGrisAudioProcessor()
     mAudioProcessorValueTreeState.state.setProperty("abstractPositionActivate", 0.0, nullptr);
     mAudioProcessorValueTreeState.state.setProperty("abstractElevationActivate", 0.0, nullptr);
     mAudioProcessorValueTreeState.state.setProperty("soundReactiveActivate", 0.0, nullptr);
-    mAudioProcessorValueTreeState.state.setProperty("oscActivate", true, nullptr);
 
     mSources.init(this);
     mPositionSourceLinkEnforcer.numberOfSourcesChanged();
@@ -235,6 +240,12 @@ ControlGrisAudioProcessor::ControlGrisAudioProcessor()
     mAudioProcessorValueTreeState.addParameterListener(Automation::Ids::ELEVATION_MODE, this);
     mAudioProcessorValueTreeState.addParameterListener(Automation::Ids::POSITION_SPEED_SLIDER, this);
     mAudioProcessorValueTreeState.addParameterListener(Automation::Ids::ELEVATION_SPEED_SLIDER, this);
+    mAudioProcessorValueTreeState.addParameterListener(Automation::Ids::OSC_ACTIVE, this);
+
+    // Host bypass is routed through our own parameter so the (message thread) OSC timer can check it.
+    mBypassParam = dynamic_cast<juce::AudioParameterBool *>(
+        mAudioProcessorValueTreeState.getParameter(Automation::Ids::BYPASS));
+    jassert(mBypassParam != nullptr);
 
     // The timer's callback send OSC messages periodically.
     //-----------------------------------------------------
@@ -324,6 +335,19 @@ void ControlGrisAudioProcessor::parameterChanged(juce::String const & parameterI
             auto * editor{ dynamic_cast<ControlGrisAudioProcessorEditor *>(getActiveEditor()) };
             if (editor != nullptr) {
                 editor->updateElevationSpeedSliderVal(value);
+            }
+        });
+    }
+
+    if (parameterId.compare(Automation::Ids::OSC_ACTIVE) == 0) {
+        // May be called from the audio thread: only store the flag here. sendOscMessage() checks it immediately,
+        // and the socket (dis)connection happens on the message thread.
+        mOscActivated = newValue >= 0.5f;
+        juce::MessageManager::callAsync([this] {
+            applyOscActiveState();
+            auto * editor{ dynamic_cast<ControlGrisAudioProcessorEditor *>(getActiveEditor()) };
+            if (editor != nullptr) {
+                editor->updateOscActiveButton(mOscActivated.load());
             }
         });
     }
@@ -494,9 +518,23 @@ bool ControlGrisAudioProcessor::disconnectOsc()
 //==============================================================================
 void ControlGrisAudioProcessor::setOscActive(bool const state)
 {
-    mOscActivated = state;
+    auto * param{ mAudioProcessorValueTreeState.getParameter(Automation::Ids::OSC_ACTIVE) };
+    if (param == nullptr) {
+        jassertfalse;
+        return;
+    }
 
-    if (state) {
+    // The parameter listener (parameterChanged) does the actual work.
+    auto const gestureLock{ mChangeGesturesManager.getScopedLock(Automation::Ids::OSC_ACTIVE) };
+    param->setValueNotifyingHost(state ? 1.0f : 0.0f);
+}
+
+//==============================================================================
+void ControlGrisAudioProcessor::applyOscActiveState()
+{
+    JUCE_ASSERT_MESSAGE_THREAD;
+
+    if (mOscActivated.load()) {
         if (mLastConnectedOscPort != mCurrentOscPort || !mOscConnected) {
             mOscConnected = createOscConnection(mCurrentOscAddress, mCurrentOscPort);
         }
@@ -508,7 +546,7 @@ void ControlGrisAudioProcessor::setOscActive(bool const state)
 //==============================================================================
 void ControlGrisAudioProcessor::sendOscMessage()
 {
-    if (!mOscConnected || mNeedsInitialization || !mOscActivated) {
+    if (!mOscConnected || mNeedsInitialization || !mOscActivated.load() || isBypassed()) {
         return;
     }
 
@@ -661,6 +699,10 @@ bool ControlGrisAudioProcessor::disconnectOscInput(int const oscPort)
 //==============================================================================
 void ControlGrisAudioProcessor::oscBundleReceived(juce::OSCBundle const & bundle)
 {
+    if (isBypassed()) {
+        return;
+    }
+
     for (auto const & element : bundle) {
         if (element.isMessage())
             oscMessageReceived(element.getMessage());
@@ -672,7 +714,8 @@ void ControlGrisAudioProcessor::oscBundleReceived(juce::OSCBundle const & bundle
 //==============================================================================
 void ControlGrisAudioProcessor::oscMessageReceived(juce::OSCMessage const & message)
 {
-    if (!message[0].isFloat32()) {
+    // Incoming OSC is ignored while the plugin is bypassed (the receiver stays connected).
+    if (!message[0].isFloat32() || isBypassed()) {
         return;
     }
 
@@ -869,7 +912,7 @@ int ControlGrisAudioProcessor::getOscOutputPluginId() const
 //==============================================================================
 void ControlGrisAudioProcessor::sendOscOutputMessage()
 {
-    if (!mOscOutputConnected) {
+    if (!mOscOutputConnected || isBypassed()) {
         return;
     }
 
@@ -1206,6 +1249,12 @@ void ControlGrisAudioProcessor::prepareToPlay([[maybe_unused]] double const samp
     mSampleRate = sampleRate;
     mBlockSize = samplesPerBlock;
 
+    // A few blocks of margin so large buffers / bursty (anticipative) processing don't look like a bypass.
+    if (sampleRate > 0.0) {
+        auto const fourBlocksMs{ static_cast<juce::uint32>(4.0 * 1000.0 * samplesPerBlock / sampleRate) };
+        mProcessTimeoutMs = std::max(juce::uint32{ 250 }, fourBlocksMs);
+    }
+
     mPitch.reset();
     mLoudness.reset();
     mStats.reset();
@@ -1285,9 +1334,34 @@ bool ControlGrisAudioProcessor::isBusesLayoutSupported(const BusesLayout & layou
 #endif
 
 //==============================================================================
+void ControlGrisAudioProcessor::processBlockBypassed(juce::AudioBuffer<float> & buffer,
+                                                     juce::MidiBuffer & midiMessages)
+{
+    // Fallback for hosts that bypass by calling processBlockBypassed() instead of using getBypassParameter().
+    mHostBypassed = true;
+    juce::AudioProcessor::processBlockBypassed(buffer, midiMessages);
+}
+
+//==============================================================================
+bool ControlGrisAudioProcessor::isBypassed() const
+{
+    // Reaper (and others) bypass by no longer calling processBlock: detect it with the heartbeat.
+    // Unsigned subtraction handles the millisecond counter wrap-around.
+    auto const lastProcessBlockMs{ mLastProcessBlockMs.load() };
+    auto const isNotProcessing{ lastProcessBlockMs == 0
+                                || juce::Time::getMillisecondCounter() - lastProcessBlockMs
+                                       > mProcessTimeoutMs.load() };
+
+    return isNotProcessing || mHostBypassed.load() || (mBypassParam != nullptr && mBypassParam->get());
+}
+
+//==============================================================================
 void ControlGrisAudioProcessor::processBlock([[maybe_unused]] juce::AudioBuffer<float> & buffer,
                                              [[maybe_unused]] juce::MidiBuffer & midiMessages) [[clang::nonblocking]]
 {
+    mHostBypassed = false;
+    mLastProcessBlockMs = juce::Time::getMillisecondCounter();
+
     auto const wasPlaying{ mIsPlaying };
     juce::AudioPlayHead * audioPlayHead = getPlayHead();
     if (audioPlayHead != nullptr) {
@@ -1655,7 +1729,10 @@ void ControlGrisAudioProcessor::setStateInformation(void const * data, int const
         setSpatMode(spatMode);
         setOscPortNumber(valueTree.getProperty("oscPortNumber", 18032));
         setOscAddress(valueTree.getProperty("oscAddress", "127.0.0.1"));
-        setOscActive(valueTree.getProperty("oscActivate", true));
+        // OSC on/off is now the automatable OSC_ACTIVE parameter, restored by replaceState() below. Sessions saved
+        // before it existed only have the legacy "oscActivate" property.
+        auto const hasOscActiveParam{ valueTree.getChildWithProperty("id", Automation::Ids::OSC_ACTIVE).isValid() };
+        auto const legacyOscActive{ static_cast<bool>(valueTree.getProperty("oscActivate", true)) };
         setNumberOfSources(valueTree.getProperty("numberOfSources", 1), false);
         setFirstSourceId(SourceId{ valueTree.getProperty("firstSourceId", 1) });
         setOscOutputPluginId(valueTree.getProperty("oscOutputPluginId", 1));
@@ -1706,6 +1783,11 @@ void ControlGrisAudioProcessor::setStateInformation(void const * data, int const
         // Replace the state and call automated parameter current values.
         //---------------------------------------------------------------
         mAudioProcessorValueTreeState.replaceState(juce::ValueTree::fromXml(*xmlState));
+        if (!hasOscActiveParam) {
+            if (auto * oscActiveParam{ mAudioProcessorValueTreeState.getParameter(Automation::Ids::OSC_ACTIVE) }) {
+                oscActiveParam->setValueNotifyingHost(legacyOscActive ? 1.0f : 0.0f);
+            }
+        }
         // Load/refresh stored spatial parameters values
         //---------------------------------------------------------------
         for (const auto & spatParam : mSpatParametersDomeRefs) {

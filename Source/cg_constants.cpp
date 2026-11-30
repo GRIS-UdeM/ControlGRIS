@@ -33,6 +33,8 @@ juce::String const Automation::Ids::POSITION_PRESET{ "positionPreset" };
 juce::String const Automation::Ids::ELEVATION_MODE{ "elevationMode" };
 juce::String const Automation::Ids::POSITION_SPEED_SLIDER{ "positionSpeedSlider" };
 juce::String const Automation::Ids::ELEVATION_SPEED_SLIDER{ "elevationSpeedSlider" };
+juce::String const Automation::Ids::OSC_ACTIVE{ "oscActive" };
+juce::String const Automation::Ids::BYPASS{ "bypass" };
 
 Automation::Enum Automation::idToEnum(const juce::String & name)
 {
@@ -68,6 +70,12 @@ Automation::Enum Automation::idToEnum(const juce::String & name)
     }
     if (name.compare(Ids::POSITION_SPEED_SLIDER) == 0) {
         return Enum::positionSpeedSlider;
+    }
+    if (name.compare(Ids::OSC_ACTIVE) == 0) {
+        return Enum::oscActive;
+    }
+    if (name.compare(Ids::BYPASS) == 0) {
+        return Enum::bypass;
     }
 
     jassertfalse;
