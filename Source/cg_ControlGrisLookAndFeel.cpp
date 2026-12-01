@@ -150,9 +150,7 @@ void GrisLookAndFeel::positionComboBoxText(juce::ComboBox & box, juce::Label & l
 }
 
 //==============================================================================
-void GrisLookAndFeel::drawComboBoxTextWhenNothingSelected(juce::Graphics & g,
-                                                          juce::ComboBox & box,
-                                                          juce::Label & label)
+void GrisLookAndFeel::drawComboBoxTextWhenNothingSelected(juce::Graphics & g, juce::ComboBox & box, juce::Label & label)
 {
     // Same as JUCE's default, but without halving the alpha, so the placeholder text doesn't look disabled.
     g.setColour(this->mDarkColor.withMultipliedAlpha(box.isEnabled() ? 1.0f : 0.3f));

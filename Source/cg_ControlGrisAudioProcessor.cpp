@@ -243,8 +243,8 @@ ControlGrisAudioProcessor::ControlGrisAudioProcessor()
     mAudioProcessorValueTreeState.addParameterListener(Automation::Ids::OSC_ACTIVE, this);
 
     // Host bypass is routed through our own parameter so the (message thread) OSC timer can check it.
-    mBypassParam = dynamic_cast<juce::AudioParameterBool *>(
-        mAudioProcessorValueTreeState.getParameter(Automation::Ids::BYPASS));
+    mBypassParam
+        = dynamic_cast<juce::AudioParameterBool *>(mAudioProcessorValueTreeState.getParameter(Automation::Ids::BYPASS));
     jassert(mBypassParam != nullptr);
 
     // The timer's callback send OSC messages periodically.
@@ -1336,8 +1336,7 @@ bool ControlGrisAudioProcessor::isBusesLayoutSupported(const BusesLayout & layou
 #endif
 
 //==============================================================================
-void ControlGrisAudioProcessor::processBlockBypassed(juce::AudioBuffer<float> & buffer,
-                                                     juce::MidiBuffer & midiMessages)
+void ControlGrisAudioProcessor::processBlockBypassed(juce::AudioBuffer<float> & buffer, juce::MidiBuffer & midiMessages)
 {
     // Fallback for hosts that bypass by calling processBlockBypassed() instead of using getBypassParameter().
     mHostBypassed = true;
@@ -1350,9 +1349,9 @@ bool ControlGrisAudioProcessor::isBypassed() const
     // Reaper (and others) bypass by no longer calling processBlock: detect it with the heartbeat.
     // Unsigned subtraction handles the millisecond counter wrap-around.
     auto const lastProcessBlockMs{ mLastProcessBlockMs.load() };
-    auto const isNotProcessing{ lastProcessBlockMs == 0
-                                || juce::Time::getMillisecondCounter() - lastProcessBlockMs
-                                       > mProcessTimeoutMs.load() };
+    auto const isNotProcessing{
+        lastProcessBlockMs == 0 || juce::Time::getMillisecondCounter() - lastProcessBlockMs > mProcessTimeoutMs.load()
+    };
 
     return isNotProcessing || mHostBypassed.load() || (mBypassParam != nullptr && mBypassParam->get());
 }

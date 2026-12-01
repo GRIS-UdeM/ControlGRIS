@@ -196,7 +196,8 @@ void NumSlider::mouseDrag(const juce::MouseEvent & event)
             mIncrementBuffer += signedIncrement;
             // Small epsilon so that e.g. 10 x 0.1 is not rejected for being just below 1.
             if (std::abs(mIncrementBuffer) >= smallestSliderVal - 1e-9) {
-                const auto steps{ std::trunc(mIncrementBuffer / smallestSliderVal + (mIncrementBuffer > 0.0 ? 1e-9 : -1e-9)) };
+                const auto steps{ std::trunc(mIncrementBuffer / smallestSliderVal
+                                             + (mIncrementBuffer > 0.0 ? 1e-9 : -1e-9)) };
                 setValue(limitValue(getValue() + steps * smallestSliderVal), juce::sendNotificationSync);
                 mIncrementBuffer -= steps * smallestSliderVal;
             }

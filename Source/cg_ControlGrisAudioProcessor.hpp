@@ -65,10 +65,12 @@ class ControlGrisAudioProcessor final
 {
     //==============================================================================
     SpatMode mSpatMode{ SpatMode::dome };
-    std::atomic<bool> mOscActivated{ true }; // Mirrors the automatable Automation::Ids::OSC_ACTIVE parameter.
+    std::atomic<bool> mOscActivated{ true };  // Mirrors the automatable Automation::Ids::OSC_ACTIVE parameter.
     std::atomic<bool> mHostBypassed{ false }; // Set when the host calls processBlockBypassed().
     // processBlock heartbeat: for hosts like Reaper that bypass a plugin by simply not calling processBlock anymore.
-    std::atomic<juce::uint32> mLastProcessBlockMs{ 0 }; // Time::getMillisecondCounter() at last processBlock, 0 = never.
+    std::atomic<juce::uint32> mLastProcessBlockMs{
+        0
+    }; // Time::getMillisecondCounter() at last processBlock, 0 = never.
     std::atomic<juce::uint32> mProcessTimeoutMs{ 250 }; // No processBlock for this long = considered bypassed.
     juce::AudioParameterBool * mBypassParam{}; // Automation::Ids::BYPASS, exposed to the host as the bypass parameter.
     bool mOscConnected{ false };
