@@ -60,8 +60,6 @@ public:
         virtual void trajectoryDurationUnitChangedCallback(double duration, int mode) = 0;
         virtual void positionTrajectoryStateChangedCallback(bool value) = 0;
         virtual void elevationTrajectoryStateChangedCallback(bool value) = 0;
-        virtual void positionTrajectoryCurrentSpeedChangedCallback(double value) = 0;
-        virtual void elevationTrajectoryCurrentSpeedChangedCallback(double value) = 0;
         virtual void positionTrajectoryRandomEnableChangedCallback(bool isEnabled) = 0;
         virtual void elevationTrajectoryRandomEnableChangedCallback(bool isEnabled) = 0;
         virtual void positionTrajectoryRandomLoopChangedCallback(bool shouldLoop) = 0;
@@ -200,6 +198,9 @@ public:
     void removeListener(Listener * l) { mListeners.remove(l); }
 
 private:
+    //==============================================================================
+    void syncLinkedSpeedParameter(juce::Slider & slider, juce::String const & parameterId, float value);
+
     //==============================================================================
     JUCE_LEAK_DETECTOR(SectionAbstractTrajectories)
 };

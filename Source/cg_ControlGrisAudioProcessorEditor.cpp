@@ -1132,18 +1132,6 @@ void ControlGrisAudioProcessorEditor::elevationTrajectoryStateChangedCallback(bo
 }
 
 //==============================================================================
-void ControlGrisAudioProcessorEditor::positionTrajectoryCurrentSpeedChangedCallback(double value)
-{
-    mPositionTrajectoryManager.setTrajectoryCurrentSpeed(value);
-}
-
-//==============================================================================
-void ControlGrisAudioProcessorEditor::elevationTrajectoryCurrentSpeedChangedCallback(double value)
-{
-    mElevationTrajectoryManager.setTrajectoryCurrentSpeed(value);
-}
-
-//==============================================================================
 void ControlGrisAudioProcessorEditor::positionTrajectoryRandomEnableChangedCallback(bool isEnabled)
 {
     mPositionTrajectoryManager.setTrajectoryRandomEnabled(isEnabled);

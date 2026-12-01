@@ -141,6 +141,10 @@ enum class TrajectoryRandomType { continuous, discrete };
 int TrajectoryRandomTypeToInt(TrajectoryRandomType type);
 TrajectoryRandomType TrajectoryRandomTypeFromInt(int value);
 
+//==============================================================================
+// Maps a speed slider value [0, 1] to a trajectory speed multiplier ([0, 1] -> [0, 1] -> [1, 10]).
+double speedSliderToMultiplier(double sliderValue);
+
 namespace Automation
 {
 namespace Ids

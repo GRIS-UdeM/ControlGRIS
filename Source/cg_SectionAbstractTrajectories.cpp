@@ -24,13 +24,6 @@
 
 namespace gris
 {
-namespace
-{
-auto constexpr SPEED_SLIDER_MIN_VAL{ 0.0 };
-auto constexpr SPEED_SLIDER_MAX_VAL{ 10.0 };
-auto constexpr SPEED_SLIDER_MID_VAL{ 1.0 };
-} // namespace
-
 //==============================================================================
 SectionAbstractTrajectories::SectionAbstractTrajectories(GrisLookAndFeel & grisLookAndFeel,
                                                          juce::AudioProcessorValueTreeState & apvts,
@@ -128,16 +121,10 @@ SectionAbstractTrajectories::SectionAbstractTrajectories(GrisLookAndFeel & grisL
     mPositionCycleSpeedSlider.onValueChange = [this] {
         positionSpeedSliderChangedStartedCallback();
         auto const sliderVal{ mPositionCycleSpeedSlider.getValue() };
-        double speedMultToSend{};
         if (mSpeedLinked) {
             mElevationCycleSpeedSlider.setValue(sliderVal);
         }
-        if (sliderVal <= 0.5) {
-            speedMultToSend = juce::jmap(sliderVal, 0.0, 0.5, SPEED_SLIDER_MIN_VAL, SPEED_SLIDER_MID_VAL);
-        } else {
-            speedMultToSend = juce::jmap(sliderVal, 0.5, 1.0, SPEED_SLIDER_MID_VAL, SPEED_SLIDER_MAX_VAL);
-        }
-        mListeners.call([&](Listener & l) { l.positionTrajectoryCurrentSpeedChangedCallback(speedMultToSend); });
+        // The trajectory speed itself is applied by the processor's parameterChanged().
         auto * parameter{ mAPVTS.getParameter(Automation::Ids::POSITION_SPEED_SLIDER) };
         auto const gestureLock{ mProcessor.getChangeGestureManager().getScopedLock(
             Automation::Ids::POSITION_SPEED_SLIDER) };
@@ -160,16 +147,10 @@ SectionAbstractTrajectories::SectionAbstractTrajectories(GrisLookAndFeel & grisL
     mElevationCycleSpeedSlider.onValueChange = [this] {
         elevationSpeedSliderChangedStartedCallback();
         auto const sliderVal{ mElevationCycleSpeedSlider.getValue() };
-        double speedMultToSend{};
         if (mSpeedLinked) {
             mPositionCycleSpeedSlider.setValue(sliderVal);
         }
-        if (sliderVal <= 0.5) {
-            speedMultToSend = juce::jmap(sliderVal, 0.0, 0.5, SPEED_SLIDER_MIN_VAL, SPEED_SLIDER_MID_VAL);
-        } else {
-            speedMultToSend = juce::jmap(sliderVal, 0.5, 1.0, SPEED_SLIDER_MID_VAL, SPEED_SLIDER_MAX_VAL);
-        }
-        mListeners.call([&](Listener & l) { l.elevationTrajectoryCurrentSpeedChangedCallback(speedMultToSend); });
+        // The trajectory speed itself is applied by the processor's parameterChanged().
         auto * parameter{ mAPVTS.getParameter(Automation::Ids::ELEVATION_SPEED_SLIDER) };
         auto const gestureLock{ mProcessor.getChangeGestureManager().getScopedLock(
             Automation::Ids::ELEVATION_SPEED_SLIDER) };
@@ -719,12 +700,37 @@ void SectionAbstractTrajectories::setSpeedLinkState(bool state)
 void SectionAbstractTrajectories::updatePositionSpeedSliderVal(float value)
 {
     mPositionCycleSpeedSlider.setValue(value, juce::dontSendNotification);
+    if (mSpeedLinked) {
+        syncLinkedSpeedParameter(mElevationCycleSpeedSlider, Automation::Ids::ELEVATION_SPEED_SLIDER, value);
+    }
+    repaint();
 }
 
 //==============================================================================
 void SectionAbstractTrajectories::updateElevationSpeedSliderVal(float value)
 {
     mElevationCycleSpeedSlider.setValue(value, juce::dontSendNotification);
+    if (mSpeedLinked) {
+        syncLinkedSpeedParameter(mPositionCycleSpeedSlider, Automation::Ids::POSITION_SPEED_SLIDER, value);
+    }
+    repaint();
+}
+
+//==============================================================================
+void SectionAbstractTrajectories::syncLinkedSpeedParameter(juce::Slider & slider,
+                                                           juce::String const & parameterId,
+                                                           float const value)
+{
+    auto * parameter{ mAPVTS.getParameter(parameterId) };
+    jassert(parameter != nullptr);
+    // Skipping equal values prevents the two linked parameters from bouncing updates back and forth.
+    if (parameter == nullptr || juce::approximatelyEqual(parameter->getValue(), value)) {
+        return;
+    }
+
+    slider.setValue(value, juce::dontSendNotification);
+    auto const gestureLock{ mProcessor.getChangeGestureManager().getScopedLock(parameterId) };
+    parameter->setValueNotifyingHost(value);
 }
 
 //==============================================================================

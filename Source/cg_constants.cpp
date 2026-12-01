@@ -156,6 +156,19 @@ juce::StringArray const ELEVATION_MODE_TYPES{ juce::String("Normal"),
 
 juce::String const FIXED_POSITION_DATA_TAG("Fix_Position_Data");
 
+//==============================================================================
+double speedSliderToMultiplier(double const sliderValue)
+{
+    static constexpr auto MIN_VAL{ 0.0 };
+    static constexpr auto MID_VAL{ 1.0 };
+    static constexpr auto MAX_VAL{ 10.0 };
+
+    if (sliderValue <= 0.5) {
+        return juce::jmap(sliderValue, 0.0, 0.5, MIN_VAL, MID_VAL);
+    }
+    return juce::jmap(sliderValue, 0.5, 1.0, MID_VAL, MAX_VAL);
+}
+
 juce::StringArray const AUDIO_DESCRIPTOR_TYPES{
     juce::String("-"),     juce::String("Loudness"), juce::String("Centroid"),        juce::String("Spread"),
     juce::String("Noise"), juce::String("Pitch"),    juce::String("Iterations Speed")

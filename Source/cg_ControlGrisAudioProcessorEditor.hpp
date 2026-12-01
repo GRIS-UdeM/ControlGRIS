@@ -194,8 +194,6 @@ public:
     void trajectoryDurationUnitChangedCallback(double duration, int mode) override;
     void positionTrajectoryStateChangedCallback(bool value) override;
     void elevationTrajectoryStateChangedCallback(bool value) override;
-    void positionTrajectoryCurrentSpeedChangedCallback(double value) override;
-    void elevationTrajectoryCurrentSpeedChangedCallback(double value) override;
     void positionTrajectoryRandomEnableChangedCallback(bool isEnabled) override;
     void positionTrajectoryRandomLoopChangedCallback(bool shouldLoop) override;
     void positionTrajectoryRandomStartChangedCallback(bool shouldStartInMiddle) override;

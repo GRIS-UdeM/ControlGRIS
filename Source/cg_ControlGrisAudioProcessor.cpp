@@ -321,6 +321,7 @@ void ControlGrisAudioProcessor::parameterChanged(juce::String const & parameterI
 
     if (parameterId.compare(Automation::Ids::POSITION_SPEED_SLIDER) == 0) {
         auto const value{ static_cast<float>(newValue) };
+        mPositionTrajectoryManager.setTrajectoryCurrentSpeed(speedSliderToMultiplier(value));
         juce::MessageManager::callAsync([this, value] {
             auto * editor{ dynamic_cast<ControlGrisAudioProcessorEditor *>(getActiveEditor()) };
             if (editor != nullptr) {
@@ -331,6 +332,7 @@ void ControlGrisAudioProcessor::parameterChanged(juce::String const & parameterI
 
     if (parameterId.compare(Automation::Ids::ELEVATION_SPEED_SLIDER) == 0) {
         auto const value{ static_cast<float>(newValue) };
+        mElevationTrajectoryManager.setTrajectoryCurrentSpeed(speedSliderToMultiplier(value));
         juce::MessageManager::callAsync([this, value] {
             auto * editor{ dynamic_cast<ControlGrisAudioProcessorEditor *>(getActiveEditor()) };
             if (editor != nullptr) {
