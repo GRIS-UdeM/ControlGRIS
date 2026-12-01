@@ -73,6 +73,7 @@ class ControlGrisAudioProcessor final
     }; // Time::getMillisecondCounter() at last processBlock, 0 = never.
     std::atomic<juce::uint32> mProcessTimeoutMs{ 250 }; // No processBlock for this long = considered bypassed.
     juce::AudioParameterBool * mBypassParam{}; // Automation::Ids::BYPASS, exposed to the host as the bypass parameter.
+    bool mWasBypassed{ true };
     bool mOscConnected{ false };
     bool mOscInputConnected{ false };
     bool mOscOutputConnected{ false };
@@ -323,6 +324,7 @@ public:
     void setOscActive(bool state); // User/UI entry point: sets the automatable parameter (notifies the host).
     void applyOscActiveState();    // Message thread only: connects/disconnects according to mOscActivated.
     void sendOscMessage();
+    void sendOscResetPositionsMessage();
 
     [[nodiscard]] bool createOscInputConnection(int oscPort);
     [[nodiscard]] bool disconnectOscInput(int oscPort);

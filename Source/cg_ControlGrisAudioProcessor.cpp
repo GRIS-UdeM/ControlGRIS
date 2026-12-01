@@ -541,7 +541,27 @@ void ControlGrisAudioProcessor::applyOscActiveState()
             mOscConnected = createOscConnection(mCurrentOscAddress, mCurrentOscPort);
         }
     } else {
+        sendOscResetPositionsMessage();
         mOscConnected = !disconnectOsc();
+    }
+}
+
+//==============================================================================
+void ControlGrisAudioProcessor::sendOscResetPositionsMessage()
+{
+    // Unlike sendOscMessage(), this is meant to be sent when bypassed or when OSC is being deactivated.
+    if (!mOscConnected) {
+        return;
+    }
+
+    juce::OSCMessage message{ juce::OSCAddressPattern{ "/spat/serv" } };
+    for (auto const & source : mSources) {
+        message.clear();
+        message.addString("clr");
+        message.addInt32(source.getId().get()); // SpatGRIS expects a source id starting at 1 for "clr".
+
+        [[maybe_unused]] auto const success{ mOscSender.send(message) };
+        jassert(success);
     }
 }
 
@@ -1094,6 +1114,12 @@ void ControlGrisAudioProcessor::timerCallback()
     if (editor != nullptr) {
         editor->refresh();
     }
+
+    auto const bypassed{ isBypassed() };
+    if (bypassed && !mWasBypassed && mOscActivated.load()) {
+        sendOscResetPositionsMessage();
+    }
+    mWasBypassed = bypassed;
 
     sendOscMessage();
     sendOscOutputMessage();
